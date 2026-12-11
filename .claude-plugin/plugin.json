@@ -1,0 +1,37 @@
+{
+  "name": "savvy-progress",
+  "version": "1.2.1-local.10",
+  "description": "Barra de progresso acima do prompt, resumo de cada resposta (tempo, limite de 5h, semana, cache) e painel de subagentes. Fork do savvy-progress (johnnyvizz/claude-kit).",
+  "author": {
+    "name": "johnnyvizz",
+    "url": "https://github.com/johnnyvizz"
+  },
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Panel language",
+      "description": "auto follows Claude Code's language setting, then the system locale; en, ru or he (Hebrew, drawn right to left)",
+      "default": "auto",
+      "options": [
+        "auto",
+        "en",
+        "ru",
+        "he"
+      ]
+    },
+    "autoOpen": {
+      "type": "string",
+      "title": "Open the agents panel",
+      "description": "savvy: when a savvy-flow worker starts or a plan is reported; any: also when any other subagent starts",
+      "default": "any",
+      "options": [
+        "savvy",
+        "any"
+      ]
+    }
+  },
+  "homepage": "https://github.com/jpaquino09/Mod-claude-usage",
+  "repository": "https://github.com/jpaquino09/Mod-claude-usage",
+  "license": "MIT"
+}

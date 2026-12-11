@@ -1,0 +1,30 @@
+{
+  "name": "mod-claude-usage",
+  "owner": {
+    "name": "jpaquino09"
+  },
+  "description": "Os mods do Claude Code do jpaquino09: barra de progresso e resumo de uso, temas e aviso de cache.",
+  "plugins": [
+    {
+      "name": "savvy-progress",
+      "source": "./",
+      "description": "Barra de progresso acima do prompt, resumo de cada resposta (tempo, limite de 5h, semana, cache) e painel de subagentes. Fork do savvy-progress (johnnyvizz/claude-kit)."
+    },
+    {
+      "name": "skins",
+      "source": {
+        "source": "github",
+        "repo": "hellosverre/claude-skins"
+      },
+      "description": "Temas para o Claude Code (hellosverre/claude-skins). /skin troca o tema."
+    },
+    {
+      "name": "cache-tax",
+      "source": {
+        "source": "github",
+        "repo": "karanb192/cache-tax"
+      },
+      "description": "Avisa o custo antes de mandar mensagem com o cache frio; /keepwarm mantém o cache aquecido (karanb192/cache-tax)."
+    }
+  ]
+}

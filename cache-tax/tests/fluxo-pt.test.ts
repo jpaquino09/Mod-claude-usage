@@ -179,3 +179,25 @@ test('pt: comandos respondem em português', async ($, on) => {
   expect((await $.command.run(run('cache-tax', ''))).text).toContain('Estado: FRIO')
   expect((await $.command.run(run('keepwarm', 'off'))).text).toBe('o aquecimento está desligado')
 })
+
+// Neste fork o aquecimento automático vem desligado: sem opção nenhuma, regravar o cache não dispara pings.
+for (const [nome, options, liga] of [['sem opção', {}, false], ['com off', { autoWarm: 'off' }, false], ['com on', { autoWarm: 'on' }, true]] as const) {
+  test(`pt: aquecimento automático ${nome}: ${liga ? 'liga' : 'fica desligado'} depois de regravar`, { options }, async ($, on) => {
+    const { clock, w, abrir } = await conversaFria($, on)
+    answering(on, 'Enviar mesmo assim (US$ 4,01)')
+    await abrir()
+    await $.prompt.submit(prompt('oi'))
+    await $.turn.complete(turn({ usage: usage({ cache_read_input_tokens: 0, cache_creation_input_tokens: 200000 }) }))
+    await clock.advance(55 * MIN)
+    expect(w.forks.length > 0).toBe(liga)
+  })
+}
+
+test('pt: com o automático desligado, /keepwarm ainda aquece quando pedido', async ($, on) => {
+  const { clock, w } = await conversaFria($, on)
+  await $.session.start(session)
+  await $.turn.complete(turn())
+  await $.command.run(run('keepwarm', '90m'))
+  await clock.advance(55 * MIN)
+  expect(w.forks.length).toBe(1)
+})

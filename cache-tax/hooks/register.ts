@@ -1515,10 +1515,11 @@ function holdMs(s: State, now: number): number {
 }
 
 /** The "Auto keepwarm" option: whether a paid cold write arms keepwarm for three hours by itself. Set in register. */
-let autoWarm = true
+const AUTO_WARM_PADRAO: boolean = false
+let autoWarm = AUTO_WARM_PADRAO
 
-/** Reads the "autoWarm" option: anything but "off" keeps the default, on. */
-export const autoWarmFrom = (options: Record<string, unknown> | undefined): boolean => options?.autoWarm !== 'off'
+/** Reads the "autoWarm" option. In this fork the default is off (it spends plan limit): only "on" turns it on. */
+export const autoWarmFrom = (options: Record<string, unknown> | undefined): boolean => (AUTO_WARM_PADRAO ? options?.autoWarm !== 'off' : options?.autoWarm === 'on')
 
 /** Divides a rewrite into the idle-break budget; 0 disables the comparison. */
 let pingFloor = DEFAULT_PING_FLOOR

@@ -9,7 +9,9 @@ Os mods do Claude Code do jeito que eu uso: uma barra fina mostrando o progresso
 - **`×N`:** só aparece quando há subagentes. Ele abre o painel `/agents-info` com cada subagente, o modelo, o contexto, o custo e o tempo.
 - A faixa de contexto e limites do mod **skins** fica sempre escondida, e no lugar dela aparecem só a barra e o resumo. O resumo fica guardado com a conversa, então volta quando você reabre o app.
 
-## Instalar tudo igual
+## Instalar
+
+São três mods independentes. Instale só os que quiser; a tabela em [O que cada um é](#o-que-cada-um-é) mostra para que serve cada um.
 
 Precisa do Claude Code 2.1.287 ou mais novo. Num terminal com o Claude Code aberto, digite uma linha de cada vez. Na primeira, responda `y` para adicionar o marketplace e aperte Enter para o escopo de usuário.
 
@@ -33,14 +35,30 @@ claude plugin install skins --marketplace jpaquino09/Mod-claude-usage
 claude plugin install cache-tax --marketplace jpaquino09/Mod-claude-usage
 ```
 
-No app do Claude para desktop (aba Code), onde o `/plugin` não funciona: clique no **+** ao lado da caixa de mensagem, depois em **Plugins**, **Add marketplace** com `jpaquino09/Mod-claude-usage` e, por fim, **Add plugin** para cada um dos três.
+No app do Claude para desktop (aba Code), onde o `/plugin` não funciona: clique no **+** ao lado da caixa de mensagem, depois em **Plugins**, **Add marketplace** com `jpaquino09/Mod-claude-usage` e, por fim, **Add plugin** para cada um que você quiser.
 
 Depois abra uma conversa nova.
 
 ### Ajustes que eu uso
 
-- **cache-tax:** deixo o *Auto keepwarm* **desligado**, porque os pings gastam limite. Ligo o `/keepwarm` só quando quero manter o cache aquecido numa pausa.
+- **cache-tax:** o aquecimento automático (*Auto keepwarm*) já vem **desligado**, porque gasta limite. Veja abaixo como usar.
 - **skins:** o `/skin` troca o tema. A faixa de uso dele fica escondida por causa do savvy-progress.
+
+## Como funciona o aquecimento do cache
+
+O Claude guarda a conversa numa memória rápida, o cache, que nos planos por assinatura dura cerca de 1 hora sem uso. Se você volta depois disso, o cache esfriou e a próxima mensagem gasta mais limite, principalmente em conversas longas. O cache-tax avisa antes de você enviar uma mensagem assim.
+
+Ele também pode manter o cache quente enquanto você está fora, mas para isso faz pequenas chamadas ao Claude, que **gastam limite**. Por isso essa parte vem desligada. Para usar:
+
+- `/keepwarm 90m`: mantém quente por 90 minutos (você escolhe o tempo).
+- `/keepwarm`: mantém quente por 6 horas.
+- `/keepwarm off`: desliga.
+
+Vale a pena numa conversa longa, quando a pausa vai passar de 1 hora e você sabe que volta. Para ele ligar sozinho por 3 horas sempre que você enviar uma mensagem com o cache frio, instale assim:
+
+```
+claude plugin install cache-tax@mod-claude-usage --config autoWarm=on
+```
 
 ## O que cada um é
 
@@ -69,7 +87,8 @@ Os três são instalados a partir deste repositório. As atualizações dos auto
 
 ### cache-tax
 
-- Textos em português. A opção `language` com o valor `en` volta para o inglês. O funcionamento é o mesmo do original.
+- Textos em português. A opção `language` com o valor `en` volta para o inglês.
+- O aquecimento automático (`autoWarm`) vem desligado de fábrica. No original ele vem ligado. O resto funciona igual.
 
 ## Licença
 

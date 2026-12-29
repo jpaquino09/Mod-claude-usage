@@ -1,4 +1,4 @@
-> **Fork em português** de [karanb192/cache-tax](https://github.com/karanb192/cache-tax), mantido em [Mod-claude-usage](https://github.com/jpaquino09/Mod-claude-usage). Para instalar esta versão, use `/plugin install cache-tax --marketplace jpaquino09/Mod-claude-usage`. O texto abaixo é o do autor original, e parte das imagens e links só existe no repositório dele.
+> **Fork em português** de [karanb192/cache-tax](https://github.com/karanb192/cache-tax), mantido em [Mod-claude-usage](https://github.com/jpaquino09/Mod-claude-usage). Para instalar esta versão, use `/plugin install cache-tax --marketplace jpaquino09/Mod-claude-usage`. O texto abaixo é o do autor original, e parte das imagens e links só existe no repositório dele. **Diferença importante:** aqui o *Auto keepwarm* vem **desligado** de fábrica; onde o texto abaixo diz que `on` é o padrão, vale `off`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/assets/cache-tax-dark.svg">

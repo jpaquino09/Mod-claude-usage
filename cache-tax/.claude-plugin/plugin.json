@@ -1,6 +1,6 @@
 {
   "name": "cache-tax",
-  "version": "2.7.1-local.1",
+  "version": "2.7.1-local.2",
   "description": "Cópia local em português do cache-tax (karanb192, 2.7.1): avisa quando o cache da conversa esfriou e quanto custa regravar, e pode mantê-lo quente.",
   "author": {
     "name": "Karan Bansal",
@@ -32,8 +32,8 @@
     "autoWarm": {
       "type": "string",
       "title": "Aquecimento automático",
-      "description": "on: depois de uma regravação, liga o aquecimento sozinho por três horas (gasta tokens). off: só aquece quando você usa /keepwarm.",
-      "default": "on",
+      "description": "on: depois de uma regravação, liga o aquecimento sozinho por três horas (gasta tokens). off (padrão): só aquece quando você usa /keepwarm.",
+      "default": "off",
       "options": [
         "on",
         "off"

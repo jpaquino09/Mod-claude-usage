@@ -11,7 +11,7 @@ Os mods do Claude Code do jeito que eu uso: uma barra fina mostrando o progresso
 
 ## Instalar tudo igual
 
-Precisa do Claude Code 2.1.275 ou mais novo. Num terminal com o Claude Code aberto, digite uma linha de cada vez. Na primeira, responda `y` para adicionar o marketplace e aperte Enter para o escopo de usuário.
+Precisa do Claude Code 2.1.287 ou mais novo. Num terminal com o Claude Code aberto, digite uma linha de cada vez. Na primeira, responda `y` para adicionar o marketplace e aperte Enter para o escopo de usuário.
 
 ```
 /plugin install savvy-progress --marketplace jpaquino09/Mod-claude-usage
@@ -47,12 +47,14 @@ Depois abra uma conversa nova.
 | Mod | De onde vem | Para que serve |
 | --- | --- | --- |
 | `savvy-progress` | este repositório, um fork do [savvy-progress](https://github.com/johnnyvizz/claude-kit/tree/main/plugins/savvy-progress) de johnnyvizz | barra de progresso, resumo de uso e painel de subagentes |
-| `skins` | [hellosverre/claude-skins](https://github.com/hellosverre/claude-skins) | temas e cartões das ferramentas |
-| `cache-tax` | [karanb192/cache-tax](https://github.com/karanb192/cache-tax) | aviso de custo com o cache frio e `/keepwarm` |
+| `skins` | pasta [`skins`](skins), um fork do [claude-skins](https://github.com/hellosverre/claude-skins) 0.6.0 de hellosverre | temas e cartões das ferramentas |
+| `cache-tax` | pasta [`cache-tax`](cache-tax), um fork do [cache-tax](https://github.com/karanb192/cache-tax) 2.7.1 de karanb192 | aviso de custo com o cache frio e `/keepwarm` |
 
-O `skins` e o `cache-tax` são instalados direto dos repositórios dos autores. Este repositório só lista os dois.
+Os três são instalados a partir deste repositório. As atualizações dos autores não chegam sozinhas: precisam ser trazidas à mão.
 
-## O que mudou em relação ao original
+## O que mudou em relação aos originais
+
+### savvy-progress
 
 - A barra vale para qualquer subagente, não só para o `savvy-*`, e acompanha a lista de tarefas do app.
 - Tem o resumo de cada resposta (tempo, limite de 5h, semana e cache) com as cores pelo uso, guardado com a conversa.
@@ -60,6 +62,15 @@ O `skins` e o `cache-tax` são instalados direto dos repositórios dos autores. 
 - A barra concluída some sozinha na mensagem seguinte. Não tem mais o ✕ nem o caranguejo.
 - A faixa de uso do skins fica sempre escondida, inclusive numa conversa nova ou logo depois de abrir o app.
 
+### skins
+
+- Textos em português. `/skin language en` volta para o inglês.
+- Os grupos de ações mostram o nome da skill usada, e o painel do `/skin` explica cada opção.
+
+### cache-tax
+
+- Textos em português. A opção `language` com o valor `en` volta para o inglês. O funcionamento é o mesmo do original.
+
 ## Licença
 
-MIT. Veja o [LICENSE](LICENSE).
+MIT. Veja o [LICENSE](LICENSE), o do [skins](skins/LICENSE) e o do [cache-tax](cache-tax/LICENSE), com o crédito de cada autor.

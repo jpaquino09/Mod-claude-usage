@@ -1,0 +1,77 @@
+{
+  "name": "cache-tax",
+  "version": "2.7.1-local.1",
+  "description": "Cópia local em português do cache-tax (karanb192, 2.7.1): avisa quando o cache da conversa esfriou e quanto custa regravar, e pode mantê-lo quente.",
+  "author": {
+    "name": "Karan Bansal",
+    "url": "https://karanbansal.in/"
+  },
+  "homepage": "https://cachetax.aidojo.si/",
+  "repository": "https://github.com/karanb192/cache-tax",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-mods",
+    "prompt-caching",
+    "prompt-cache",
+    "keepwarm",
+    "cache-cost",
+    "cost-visibility"
+  ],
+  "userConfig": {
+    "headless": {
+      "type": "string",
+      "title": "Envios automáticos",
+      "description": "guard (padrão): mantém a pergunta também em envios feitos por programas. send: deixa passar sem perguntar.",
+      "default": "guard",
+      "options": [
+        "guard",
+        "send"
+      ]
+    },
+    "autoWarm": {
+      "type": "string",
+      "title": "Aquecimento automático",
+      "description": "on: depois de uma regravação, liga o aquecimento sozinho por três horas (gasta tokens). off: só aquece quando você usa /keepwarm.",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "pingFloor": {
+      "type": "number",
+      "title": "Limite de ping",
+      "description": "Em cada pausa, os pings gastam no máximo o custo de regravar dividido por este número. Padrão 2; 0 tira o limite.",
+      "default": 2,
+      "min": 0
+    },
+    "display": {
+      "title": "Onde mostrar",
+      "description": "band: linha acima da caixa de mensagem (padrão). status: no rodapé, sem a linha.",
+      "type": "string",
+      "options": [
+        "band",
+        "status"
+      ],
+      "default": "band"
+    },
+    "prices": {
+      "type": "string",
+      "title": "Preços",
+      "description": "Seus próprios preços em JSON: modelo para [leitura do cache, gravação de 1h, saída] em dólares por milhão de tokens. Vazio usa os preços de fábrica.",
+      "default": ""
+    },
+    "language": {
+      "type": "string",
+      "title": "Idioma",
+      "description": "pt: textos em português (padrão). en: textos originais em inglês.",
+      "default": "pt",
+      "options": [
+        "pt",
+        "en"
+      ]
+    }
+  },
+  "types": "./types/index.d.ts"
+}

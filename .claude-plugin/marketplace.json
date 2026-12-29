@@ -12,19 +12,13 @@
     },
     {
       "name": "skins",
-      "source": {
-        "source": "github",
-        "repo": "hellosverre/claude-skins"
-      },
-      "description": "Temas para o Claude Code (hellosverre/claude-skins). /skin troca o tema."
+      "source": "./skins",
+      "description": "Temas para o Claude Code, com textos em português. Fork do skins (hellosverre/claude-skins). /skin troca o tema."
     },
     {
       "name": "cache-tax",
-      "source": {
-        "source": "github",
-        "repo": "karanb192/cache-tax"
-      },
-      "description": "Avisa o custo antes de mandar mensagem com o cache frio; /keepwarm mantém o cache aquecido (karanb192/cache-tax)."
+      "source": "./cache-tax",
+      "description": "Avisa o custo antes de mandar mensagem com o cache frio; /keepwarm mantém o cache aquecido. Textos em português. Fork do cache-tax (karanb192/cache-tax)."
     }
   ]
 }

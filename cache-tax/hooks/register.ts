@@ -1330,6 +1330,21 @@ async function seat($: EngineInterface, s: State, id?: string): Promise<number> 
   return now
 }
 
+// Fork local: a última resposta de cada conversa das últimas 24 h, numa chave só.
+const KEY_ULTIMAS = 'ultimas-respostas'
+async function lerUltimas($: EngineInterface): Promise<Record<string, number>> {
+  const v = await $.store.get(KEY_ULTIMAS).catch(() => undefined)
+  return v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as Record<string, number>) } : {}
+}
+async function ultimaResposta($: EngineInterface, sid: string, now: number): Promise<number> {
+  const at = (await lerUltimas($))[sid]
+  return typeof at === 'number' && at > 0 && at <= now ? at : 0
+}
+async function guardarUltima($: EngineInterface, sid: string, now: number) {
+  const recentes = Object.entries(await lerUltimas($)).filter(([, at]) => now - at < 86_400_000)
+  await $.store.set(KEY_ULTIMAS, { ...Object.fromEntries(recentes), [sid]: now }).catch(() => {})
+}
+
 /** Seats the state in the conversation that followed a /clear or a resume, once, and arms what always or a window opened meanwhile asks for. */
 async function reseat($: EngineInterface, s: State) {
   if (s.sid) return
@@ -2012,6 +2027,15 @@ export const register: Register = (on, options) => {
       if (isCold(s, answeredAt) && s.ctx >= BIG_TOKENS) s.coldWritePending = true
       return next(e)
     }
+    // Fork local: o app reinicia o processo entre mensagens; o horário guardado diz se o cache ainda está quente.
+    if (s.resumedAt) {
+      const ultima = await ultimaResposta($, s.sid, now)
+      if (ultima && s.resumedAt && !s.lastRequestAt) {
+        s.lastResponseAt = ultima
+        s.lastRequestAt = ultima
+        s.resumedAt = 0
+      }
+    }
     // Without the time of the last response nothing says whether the cache is cold: the price is shown once and the message goes through.
     if (s.resumedAt) {
       const cold = mayBeCold(s, now)
@@ -2223,7 +2247,10 @@ export const register: Register = (on, options) => {
     // turn.step stamps the exact request time; when no step of this turn did, the turn's end is the floor.
     // A turn aborted before it sent anything touched no cache, so it leaves the clock alone.
     if ((e.usage || !e.isAborted) && now - s.lastRequestAt > e.durationMs) s.lastRequestAt = now
-    if (e.usage || (!e.isAborted && e.reason !== 'error')) s.lastResponseAt = now
+    if (e.usage || (!e.isAborted && e.reason !== 'error')) {
+      s.lastResponseAt = now
+      if (s.sid) void guardarUltima($, s.sid, now)
+    }
     const compacted = s.compacted
     const prevContext = compacted ? s.preCompactCtx : s.ctx
     if (s.prefixReady || e.usage || (!e.isAborted && e.reason !== 'error')) {

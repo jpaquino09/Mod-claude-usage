@@ -4150,6 +4150,16 @@ describe('a managed plugin above the user tier', () => {
     expect(w.forks.length).toBe(1)
   })
 
+  for (const [min, avisa] of [[10, false], [120, true]] as const) test(`LOCAL processo reiniciado, resposta ha ${min} min: ${avisa ? 'avisa' : 'nao avisa'}`, { plugins: [managed] }, async ($, on) => {
+    mock.clock(on, { now: START + 3 * HOUR })
+    const store = new Map<string, unknown>([['ultimas-respostas', { S1: START + 3 * HOUR - min * MIN }]])
+    const w = world(on, [], { live: { tokens: 200000 }, store })
+    await $.session.start(session)
+    const r = await $.prompt.submit(prompt('hi'))
+    expect(r.drop !== undefined || w.logs.length > 0).toBe(avisa)
+    if (!avisa) expect(w.entered).toEqual(['hi'])
+  })
+
   test('a resumed session whose fields never arrive warns once with the price instead of refusing', { plugins: [managed] }, async ($, on) => {
     mock.clock(on, { now: START + 3 * HOUR })
     const w = world(on, [], { live: { tokens: 200000 } })
@@ -4363,11 +4373,11 @@ describe('a managed plugin above the user tier', () => {
     await end($, 'S1', 'resume')
     sid = 'S2'
     await $.prompt.submit(prompt('hi'))
-    expect([...store.keys()].sort()).toEqual(['deadline:S2', 'every:S2'])
+    expect([...store.keys()].filter(k => k !== 'ultimas-respostas').sort()).toEqual(['deadline:S2', 'every:S2'])
     expect(store.get('deadline:S2')).toBe(START + 3 * HOUR)
     expect(store.get('every:S2')).toBe(2 * MIN)
     await $.command.run(run('keepwarm', 'off'))
-    expect([...store.keys()]).toEqual([])
+    expect([...store.keys()].filter(k => k !== 'ultimas-respostas')).toEqual([])
   })
 
   const settle = () => new Promise<void>(r => { (globalThis as unknown as { setTimeout(fn: () => void, ms: number): unknown }).setTimeout(r, 20) })
@@ -4446,11 +4456,11 @@ describe('a managed plugin above the user tier', () => {
     expect(store.get('deadline:S1')).toBe(START + HOUR)
     held.release()
     await ending
-    expect(store.size).toBe(0)
+    expect([...store.keys()].filter(k => k !== 'ultimas-respostas')).toEqual([])
     sid = 'S2'
     model = 'claude-haiku-5-5'
     await $.prompt.submit(prompt('hi'))
-    expect([...store.keys()]).toEqual(['deadline:S2'])
+    expect([...store.keys()].filter(k => k !== 'ultimas-respostas')).toEqual(['deadline:S2'])
     expect(store.get('deadline:S2')).toBe(START + 2 * HOUR)
     expect(w.status.at(-1)).toBe('keepwarm 2h00m left · waiting for the first turn')
     expect((await $.command.run(run('cache-tax', ''))).text).toMatch(/^claude-haiku-5-5\n/)

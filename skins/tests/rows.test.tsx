@@ -11,6 +11,8 @@ import { cardWidth } from '../hooks/svg-kit'
 import gruvbox from '../hooks/themes/gruvbox'
 import noir from '../hooks/themes/noir'
 
+// Fork local: só a tabela longa continua sendo imagem com animação.
+const IMAGE_TABLE = `| a | b |\n|---|---|\n${Array.from({ length: 61 }, (_, i) => `| r${i} | 2 |`).join('\n')}`
 const SURFACES = ['terminal', 'desktop'] as const
 
 const SITE = { plugin: 'skins', viewport: { columns: 100, rows: 30 } } as const
@@ -118,7 +120,7 @@ const svgSource = async (ui: { findAll: (q: { type: string }) => Promise<unknown
 const isSettled = (source: string) => source.includes('animation:none!important')
 
 const tableReply = (surface: (typeof SURFACES)[number] | 'mobile', requestId = 'm1') =>
-  ({ ...SITE, surface, component: 'AssistantMessage', requestId, props: { text: '| a | b |\n|---|---|\n| 1 | 2 |', isFirstOfReply: true } }) as const
+  ({ ...SITE, surface, component: 'AssistantMessage', requestId, props: { text: IMAGE_TABLE, isFirstOfReply: true } }) as const
 
 function writesOf(on: On, wanted: readonly string[]): string[] {
   const keys: string[] = []
@@ -741,7 +743,7 @@ test('a terminal table wraps long cells within their column in full, with no …
   await ui.unmount()
 })
 
-test('the desktop draws a table as an animated vector card, with a tooltip on a cut cell', async ($, on) => {
+test('the desktop draws a table as a card of real, selectable text', async ($, on) => {
   stubEngine(on)
 
   const text = `| Skin | Accent | Note |
@@ -755,19 +757,16 @@ test('the desktop draws a table as an animated vector card, with a tooltip on a 
     requestId: 'r3',
     props: { text, isFirstOfReply: true },
   })
-  const svg = (await ui.find({ type: 'Svg' })) as { props: { source: string; isInteractive?: boolean; alt: string } } | undefined
-
-  expect(svg?.props.isInteractive).toBeUndefined()
-  expect(svg?.props.source).toContain('class="row"')
-  expect(svg?.props.source).toContain('<circle')
-  expect(svg?.props.source).toContain('x&lt;y')
-  expect(svg?.props.alt).toContain('Skin | Accent | Note')
+  // Fork local: texto de verdade, que dá para selecionar, no lugar da imagem.
+  expect(await ui.find({ type: 'Svg' })).toBeUndefined()
+  for (const text of ['SKIN', 'dracula', '#bd93f9', '●', 'x<y', '+18', '−3', 'a very long note'])
+    expect(await ui.find({ type: 'Text', text })).toBeDefined()
 })
 
 test('a desktop card with a Copy button leaves its size to its markup, so one wider than the reply is scaled to fit', async ($, on) => {
   stubEngine(on)
 
-  const ui = await $.ui.mount({ ...SITE, surface: 'desktop', component: 'AssistantMessage', requestId: 'r4', props: { text: '| a | b |\n|---|---|\n| 1 | 2 |', isFirstOfReply: true } })
+  const ui = await $.ui.mount({ ...SITE, surface: 'desktop', component: 'AssistantMessage', requestId: 'r4', props: { text: `| a | b |\n|---|---|\n${Array.from({ length: 61 }, (_, i) => `| r${i} | 2 |`).join('\n')}`, isFirstOfReply: true } })
   const svg = (await ui.find({ type: 'Svg' })) as { props: { width?: number; height?: number } } | undefined
 
   expect(svg).toBeDefined()
@@ -794,7 +793,7 @@ test('a card animates on its first draw only, so a streaming reply does not flic
 
     return source
   }
-  const table = '| a | b |\n|---|---|\n| 1 | 2 |'
+  const table = `| a | b |\n|---|---|\n${Array.from({ length: 61 }, (_, i) => `| r${i} | 2 |`).join('\n')}`
 
   const first = await sourceOf('s1', table)
   const streamed = await sourceOf('s1', `${table}\n| 3 | 4 |`)
@@ -819,7 +818,7 @@ test('on the desktop a shell fence keeps the app’s own block, for its Run butt
   const mixed = await $.ui.mount(reply('sh2', '| a | b |\n|---|---|\n| 1 | 2 |\n\n```bash\npnpm test\n```'))
   const markdown = (await mixed.find({ type: 'Markdown', text: 'pnpm test' })) as { props: { text: string } } | undefined
   expect(markdown?.props.text).toContain('```bash')
-  expect(await mixed.find({ type: 'Svg' })).toBeDefined()
+  expect(await mixed.find({ key: 'copy-0-card' })).toBeDefined()
 })
 
 test('with tables as text the desktop gets a text grid and the app’s own code block, both selectable', async ($, on) => {
@@ -897,7 +896,10 @@ test('a code fence is a card on the desktop, highlighted rows in the terminal, m
     ({ ...SITE, surface, component: 'AssistantMessage', requestId: 'c1', props: { text: 'Run:\n\n```ts\nconst a = 1\n```', isFirstOfReply: true } }) as const
 
   const desktop = await $.ui.mount(reply('desktop'))
-  expect(((await desktop.find({ type: 'Svg' })) as { props: { source: string } } | undefined)?.props.source).toContain('const')
+  // Fork local: texto de verdade, com as cores da skin e linha que rola para o lado.
+  expect(await desktop.find({ type: 'Svg' })).toBeUndefined()
+  expect(spanColor((await desktop.find({ type: 'Text', text: 'const a = 1' })) as Found, 'const')).toBe(noir.palette.user)
+  expect(((await desktop.findAll({ type: 'Box' })) as unknown as { props: { overflowX?: string } }[]).some(el => el.props.overflowX === 'scroll')).toBe(true)
   await desktop.unmount()
 
   const terminal = await $.ui.mount(reply('terminal'))
@@ -1059,7 +1061,7 @@ test('with charts off, or Mermaid the parser cannot read, the fence keeps its co
   stubEngine(on)
 
   const unread = await $.ui.mount(chartReply('desktop', '```mermaid\nsequenceDiagram\n  A->>B: hi\n```'))
-  expect(((await unread.find({ type: 'Svg' })) as { props: { source: string } } | undefined)?.props.source).toContain('sequenceDiagram')
+  expect(await unread.find({ type: 'Text', text: 'sequenceDiagram' })).toBeDefined()
   await unread.unmount()
 
   await runSkin($, 'tables off')
@@ -1227,7 +1229,7 @@ test('cards draw no background of their own', async ($, on) => {
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'bg',
-    props: { text: '| a | b |\n|---|---|\n| 1 | 2 |\n\n```ts\nconst x = 1\n```', isFirstOfReply: true },
+    props: { text: IMAGE_TABLE, isFirstOfReply: true },
   })
   const svg = (await ui.find({ type: 'Svg' })) as { props: { source: string } } | undefined
 
@@ -1299,11 +1301,11 @@ test('on the desktop the Copy button is laid over the card, in the corner the ca
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'ov',
-    props: { text: '```ts\nconst a = 1\n```', isFirstOfReply: true },
+    props: { text: IMAGE_TABLE, isFirstOfReply: true },
   })
   type Node = { type?: string; props?: Record<string, unknown>; children?: readonly Node[] }
   const reply = (await ui.find({ type: 'Box' })) as Node
-  const card = reply.children?.[0]
+  const card = reply.children?.[0]?.children?.[0]
   const overlay = card?.children?.[1]
 
   expect(card?.props?.alignSelf).toBe('flex-start')
@@ -1711,7 +1713,7 @@ test('a card settles by itself once its entrance ends, so a repaint of the store
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'm1',
-    props: { text: '| a | b |\n|---|---|\n| 1 | 2 |', isFirstOfReply: true },
+    props: { text: IMAGE_TABLE, isFirstOfReply: true },
   })
   const spinner = await $.ui.mount({
     ...SITE,
@@ -1723,11 +1725,11 @@ test('a card settles by itself once its entrance ends, so a repaint of the store
 
   expect(isSettled(await svgSource(reply)), 'a new table plays its entrance').toBe(false)
 
-  await clock.advance(700)
+  await clock.advance(850)
   expect(isSettled(await svgSource(reply)), 'the entrance plays until its last frame').toBe(false)
 
   await clock.advance(150)
-  expect(isSettled(await svgSource(reply)), 'the stored table is settled by the end of its 850 ms entrance, without a new prop').toBe(true)
+  expect(isSettled(await svgSource(reply)), 'the stored table is settled by the end of its 980 ms entrance, without a new prop').toBe(true)
   expect(await svgSource(spinner), 'the spinner keeps spinning').toContain('infinite')
   expect(isSettled(await svgSource(spinner))).toBe(false)
 })
@@ -1800,7 +1802,7 @@ test('another mod redrawing the band every second replays neither the rings nor 
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'm1',
-    props: { text: 'Limits:\n\n| Route | Limit |\n|---|--:|\n| /chat | 60 |', isFirstOfReply: true },
+    props: { text: `Limits:\n\n${IMAGE_TABLE}`, isFirstOfReply: true },
   })
   const band = await $.ui.mount(BAND('desktop', false))
   const rings: boolean[] = [isSettled(await svgSource(band))]
@@ -1870,7 +1872,7 @@ test('a refused settle write is logged instead of left unhandled', async ($, on)
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'm1',
-    props: { text: '| a | b |\n|---|---|\n| 1 | 2 |', isFirstOfReply: true },
+    props: { text: IMAGE_TABLE, isFirstOfReply: true },
   })
   await clock.advance(1500)
 
@@ -1894,7 +1896,7 @@ test('cards waiting to settle are settled by one write, so the desktop redraws o
     surface: 'desktop',
     component: 'AssistantMessage',
     requestId: 'm1',
-    props: { text: '| a | b |\n|---|---|\n| 1 | 2 |', isFirstOfReply: true },
+    props: { text: IMAGE_TABLE, isFirstOfReply: true },
   })
   const edit = await $.ui.mount({
     ...SITE,
@@ -2362,7 +2364,7 @@ test('slash-command output with key: value lines is a table, prose keeps its row
   await terminal.unmount()
 
   const desktop = await $.ui.mount(output(cost, 'desktop'))
-  expect(await desktop.find({ type: 'Svg' })).toBeDefined()
+  expect(await desktop.find({ type: 'Text', text: 'Total duration (API)' })).toBeDefined()
   await desktop.unmount()
 
   const prose = await $.ui.mount(output('Compacted the conversation.'))

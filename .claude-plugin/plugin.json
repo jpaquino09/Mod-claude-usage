@@ -1,7 +1,7 @@
 {
   "name": "savvy-progress",
-  "version": "1.2.1-local.10",
-  "description": "Barra de progresso acima do prompt, resumo de cada resposta (tempo, limite de 5h, semana, cache) e painel de subagentes. Fork do savvy-progress (johnnyvizz/claude-kit).",
+  "version": "1.2.1-local.13",
+  "description": "Fork local do savvy-progress (johnnyvizz/claude-kit): barra de progresso acima do prompt e painel de agentes, para qualquer subagente.",
   "author": {
     "name": "johnnyvizz",
     "url": "https://github.com/johnnyvizz"
@@ -31,7 +31,7 @@
       ]
     }
   },
-  "homepage": "https://github.com/jpaquino09/Mod-claude-usage",
-  "repository": "https://github.com/jpaquino09/Mod-claude-usage",
+  "homepage": "https://github.com/johnnyvizz/claude-kit/tree/main/plugins/savvy-progress",
+  "repository": "https://github.com/johnnyvizz/claude-kit",
   "license": "MIT"
 }

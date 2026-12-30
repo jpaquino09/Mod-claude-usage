@@ -3,7 +3,7 @@
   "owner": {
     "name": "jpaquino09"
   },
-  "description": "Os mods do Claude Code do jpaquino09: barra de progresso e resumo de uso, temas e aviso de cache.",
+  "description": "Os mods do Claude Code do jpaquino09: barra de progresso e resumo de uso, temas, aviso de cache e esforço automático.",
   "plugins": [
     {
       "name": "savvy-progress",
@@ -19,6 +19,11 @@
       "name": "cache-tax",
       "source": "./cache-tax",
       "description": "Avisa o custo antes de mandar mensagem com o cache frio; /keepwarm mantém o cache aquecido. Textos em português. Fork do cache-tax (karanb192/cache-tax)."
+    },
+    {
+      "name": "effortless",
+      "source": "./effortless",
+      "description": "O Haiku lê cada mensagem e escolhe o esforço; aviso de conversa cheia e nova conversa com resumo. Textos em português. Fork do effortless (HeyCubit/effortless)."
     }
   ]
 }

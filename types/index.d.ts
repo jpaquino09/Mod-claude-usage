@@ -109,3 +109,17 @@ declare module 'claude-code' {
     cacheTax: { status: () => Promise<{ keepwarm: 'on' | 'stopped' | 'off' }> }
   }
 }
+
+// O effortless local, quando instalado.
+declare module 'claude-code' {
+  interface EngineInterface {
+    esforcoAuto: { abrirCompactar: () => Promise<void>; nivel: () => Promise<string | null> }
+  }
+}
+
+// O botão do rodapé que mostra e esconde o resumo do savvy-progress local.
+declare module 'claude-code' {
+  interface EngineInterface {
+    barraResumo: { existe: () => Promise<boolean>; alternar: () => Promise<void> }
+  }
+}

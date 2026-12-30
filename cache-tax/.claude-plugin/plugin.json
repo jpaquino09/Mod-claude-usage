@@ -1,6 +1,6 @@
 {
   "name": "cache-tax",
-  "version": "2.7.1-local.2",
+  "version": "2.7.1-local.3",
   "description": "Cópia local em português do cache-tax (karanb192, 2.7.1): avisa quando o cache da conversa esfriou e quanto custa regravar, e pode mantê-lo quente.",
   "author": {
     "name": "Karan Bansal",

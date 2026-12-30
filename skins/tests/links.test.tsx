@@ -231,13 +231,12 @@ test('a long code card on the desktop is cut at 24 lines until opened', async ($
   stub(on)
   await start($)
   const code = `\`\`\`ts\n${Array.from({ length: 30 }, (_, i) => `const line${i + 1} = ${i + 1}`).join('\n')}\n\`\`\``
-  const source = async (ui: { find: (q: { type: string }) => Promise<unknown> }) => ((await ui.find({ type: 'Svg' })) as Node | undefined)?.props.source as string
 
   const ui = await $.ui.mount(reply(code, 'desktop'))
-  expect(await source(ui)).toContain('>line24<')
-  expect(await source(ui)).not.toContain('>line25<')
+  expect(await ui.find({ type: 'Text', text: 'const line24 =' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'const line25 =' })).toBeUndefined()
   await ui.press({ key: 'fold-0' })
-  expect(await source(ui)).toContain('>line30<')
+  expect(await ui.find({ type: 'Text', text: 'const line30 =' })).toBeDefined()
 })
 
 const LINKED = '| Ticket | Status |\n|---|---|\n| [DEVOPS-1](https://test.com/browse/DEVOPS-1) | done |\n| see [a](https://a.com) and [b](https://b.com) | open |'

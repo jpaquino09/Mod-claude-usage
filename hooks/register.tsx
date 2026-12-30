@@ -1,4 +1,5 @@
 import { atom, read, update } from 'claude-code'
+import { ARTE_ROXA } from './arte'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentRun, Flow, LimitChange, Panel, Phase, PlanItem, PlannedTask, PlanStatus, Summary } from '../types'
@@ -130,7 +131,7 @@ export const cacheChipOf = (endedAt: number, at: number, isWarming: boolean): Ca
   const left = endedAt + CACHE_TTL_MS - at
   if (left <= 0) return { name: 'cache', value: 'frio', color: CACHE_COLD }
   const min = Math.ceil(left / 60000)
-  return { name: 'cache esfria em', value: `${min} min`, color: min <= 10 ? CACHE_ALERT : min <= 20 ? CACHE_WARN : CACHE_OK }
+  return { name: 'cache', value: `${min} min`, color: min <= 10 ? CACHE_ALERT : min <= 20 ? CACHE_WARN : CACHE_OK }
 }
 
 const cacheText = (c: CacheChip): string => `${c.name} ${c.value}`
@@ -145,44 +146,70 @@ const isKeepwarmOn = async ($: EngineInterface): Promise<boolean> => {
   }
 }
 
-const SUMMARY_STYLE = `<style>
-.t{fill:#1f1f1f}.m{fill:#77756f}.k{fill:#efeeea}
-@media (prefers-color-scheme: dark){.t{fill:#ececec}.m{fill:#a3a19b}.k{fill:#2a2a28}}
-</style>`
+// O botão ◔ do rodapé (desenhado pelo effortless) mostra e esconde o resumo; a escolha fica guardada.
+const OCULTO = 'resumoOculto'
+let oculto: boolean | null = null
+// Criada quando a conversa abre, pois só ali existe o acesso ao motor.
+let alternarResumo: () => Promise<void> = async () => {}
+const estaOculto = async ($: EngineInterface): Promise<boolean> => {
+  if (oculto === null) {
+    const guardado = (await $.store.get(OCULTO).catch(() => false)) === true
+    oculto ??= guardado
+  }
+  return oculto
+}
+
+// Compactar: abre a barra do effortless (com o campo do que manter); sem ele, roda o /compact do app.
+const compactar = async ($: EngineInterface) => {
+  try {
+    await $.esforcoAuto.abrirCompactar()
+  } catch {
+    await $.command.run({ command: 'compact' }).catch(() => undefined)
+  }
+}
+
+// O resumo fica sobre o fundo roxo da barra "Nova conversa", escuro nos dois temas.
+const ROXO_BG = '#15121f'
+const ROXO_BORDA = '#4a3f80'
+const SUMMARY_STYLE = '<style>.t{fill:#f4f2ff}.m{fill:#c4bee6}.k{fill:#fff;fill-opacity:.09}</style>'
+// Tons mais claros das cores de limite e cache, para ler bem no roxo.
+const NO_ROXO: Record<string, string> = { '#5fbf8f': '#7ddcaa', '#6ea8fe': '#8fbcff', '#e5b94e': '#f3cd6b', '#e5534b': '#ff8a80', '#4fb3a9': '#74dccf', '#9a9a9a': '#c4bee6' }
 
 // Um "chip": nome apagado e, à direita, o valor colorido (com o aumento antes, quando houver).
 const chipParts = (x: number, SH: number, name: string, delta: string | null, value: string, color: string): { parts: string[]; w: number } => {
   const nameW = textWidth(name, 11.5)
   const deltaW = delta ? textWidth(delta, 12) : 0
   const valueW = textWidth(value, 12)
-  const w = Math.round(11 + nameW + 7 + (delta ? deltaW + 5 : 0) + valueW + 11)
+  const tom = NO_ROXO[color] ?? color
+  const w = Math.round(11 + nameW + 7 + (delta ? deltaW + 9 : 0) + valueW + 11)
   let cx = x + 11
   const parts: string[] = []
   parts.push(`<rect class="k" x="${x}" y="1" width="${w}" height="${SH - 2}" rx="${(SH - 2) / 2}"/>`)
   parts.push(`<text class="m" x="${cx}" y="${SH / 2 + 4}" font-family="${FONT}" font-size="11.5">${xml(name)}</text>`)
   cx += nameW + 7
   if (delta) {
-    parts.push(`<text x="${cx}" y="${SH / 2 + 4.5}" font-family="${FONT}" font-size="12" font-weight="700" fill="${color}" font-variant-numeric="tabular-nums">${xml(delta)}</text>`)
-    cx += deltaW + 5
+    parts.push(`<text x="${cx}" y="${SH / 2 + 4.5}" font-family="${FONT}" font-size="12" font-weight="700" fill="${tom}" font-variant-numeric="tabular-nums">${xml(delta)}</text>`)
+    cx += deltaW + 9
   }
-  parts.push(`<text x="${cx}" y="${SH / 2 + 4.5}" font-family="${FONT}" font-size="12" font-weight="500" fill="${color}" font-variant-numeric="tabular-nums">${xml(value)}</text>`)
+  parts.push(`<text x="${cx}" y="${SH / 2 + 4.5}" font-family="${FONT}" font-size="12" font-weight="500" fill="${tom}" font-variant-numeric="tabular-nums">${xml(value)}</text>`)
   return { parts, w }
 }
 
-const chipRowSvg = (c: CacheChip): { svg: string; width: number } => {
-  const SH = 24
-  const { parts, w } = chipParts(0, SH, c.name, null, c.value, c.color)
-  return { width: w, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${SH}" viewBox="0 0 ${w} ${SH}">
-${SUMMARY_STYLE}
-${parts.join('')}
-</svg>` }
+// O resumo desenhado: ✓ com o tempo e um "chip" por limite e para o cache, sempre numa linha só. Faltando espaço,
+// sai primeiro a semana e depois o limite de 5h; o tempo e o cache ficam.
+const summarySvg = (s: Summary, cache: CacheChip, maxW = Infinity): { svg: string; width: number } => {
+  const limites = SUMMARY_LIMITS(s)
+  let feito = desenhaResumo(s, limites, cache)
+  while (feito.width > maxW && limites.length > 0) {
+    limites.pop()
+    feito = desenhaResumo(s, limites, cache)
+  }
+  return feito
 }
 
-// O resumo desenhado: um selo com o tempo e um "chip" por limite, colorido pelo uso.
-// O chip do cache vem por último, na mesma linha se couber em `maxW`; senão, numa linha embaixo (`below`).
-const summarySvg = (s: Summary, cache: CacheChip | null = null, maxW = Infinity): { svg: string; width: number; below: { svg: string; width: number } | null } => {
+const desenhaResumo = (s: Summary, limites: [string, LimitChange][], cache: CacheChip): { svg: string; width: number } => {
   const SH = 24
-  const head = summaryHead(s)
+  const head = `${s.isStopped ? 'Parou ' : ''}${exactly(s.ms)}`
   const badge = s.isStopped ? '#D97757' : '#5fbf8f'
   const parts: string[] = []
   // Selo redondo com ✓ (ou ■ quando parou).
@@ -195,25 +222,17 @@ const summarySvg = (s: Summary, cache: CacheChip | null = null, maxW = Infinity)
   let x = 23
   parts.push(`<text class="t" x="${x}" y="${SH / 2 + 4.5}" font-family="${FONT}" font-size="13" font-weight="600">${xml(head)}</text>`)
   x += Math.round(textWidth(head, 13) + 14)
-  for (const [name, c] of SUMMARY_LIMITS(s)) {
+  for (const [name, c] of limites) {
     const chip = chipParts(x, SH, name, deltaText(c), `(${pct(c.used)})`, levelColor(c.used))
     parts.push(...chip.parts)
     x += chip.w + 8
   }
-  let below: { svg: string; width: number } | null = null
-  if (cache) {
-    const chip = chipParts(x, SH, cache.name, null, cache.value, cache.color)
-    if (x + chip.w <= maxW) {
-      parts.push(...chip.parts)
-      x += chip.w + 8
-    } else {
-      below = chipRowSvg(cache)
-    }
-  }
+  const chip = chipParts(x, SH, cache.name, null, cache.value, cache.color)
+  parts.push(...chip.parts)
+  x += chip.w
   const width = Math.round(x)
   return {
     width,
-    below,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${SH}" viewBox="0 0 ${width} ${SH}">
 ${SUMMARY_STYLE}
 ${parts.join('')}
@@ -1091,7 +1110,15 @@ async function autoOpen($: EngineInterface, key: string): Promise<void> {
 }
 
 export const register: Register = (on, options) => {
+  on('engine.create', async (_$, e, next) => ({ ...(await next(e)), barraResumo: { existe: async () => true, alternar: async () => alternarResumo() } }))
+
   on('session.start', async ($, e, next) => {
+    alternarResumo = async () => {
+      const novo = !(await estaOculto($))
+      oculto = novo
+      $.ui.invalidate('ui.render')
+      await $.store.set(OCULTO, novo).catch(() => undefined)
+    }
     const started = await next(e)
     lang = await detectLang($, options.language)
     await $.tool.register({
@@ -1602,7 +1629,8 @@ export const register: Register = (on, options) => {
     // Parado, depois de uma resposta: o resumo dela ocupa o lugar da barra concluída.
     const showSummary = !e.props.isWorking && sum !== null
     const showBar = f !== null && !(showSummary && (f.isFinished || f.isPlan === true))
-    if (!showBar && !showSummary) return next(e)
+    const escondido = await estaOculto($)
+    if (!showBar && (!showSummary || escondido)) return next(e)
     // Draw this row with the other mods' bands beneath it. Claude Code's own placeholder ({ type: 'engine' }) is
     // never nested: the desktop drops a band that nests it.
     const drawn = await Promise.resolve(next(e)).catch(() => null)
@@ -1613,20 +1641,27 @@ export const register: Register = (on, options) => {
     // Reading `now` redraws the row as the clock ticks, so the estimate counts down.
     const at = Math.max(await read($, now), await clockNow($))
     let summaryRow = null
-    if (showSummary && sum) {
+    if (showSummary && sum && !escondido) {
       const cache = cacheChipOf(sum.endedAt, at, await isKeepwarmOn($))
       if (e.surface !== 'terminal' && 'Svg' in ui) {
         const { Svg } = ui
-        // Cabe na linha? Cerca de 8 px por coluna, menos a folga da borda.
-        const maxW = Math.max(180, (e.props.bodyColumns || 100) * 8 - 24)
+        // Cerca de 8 px por coluna, menos as bordas e o botão.
+        const maxW = Math.max(150, (e.props.bodyColumns || 100) * 8 - 24 - 130)
         const drawnSum = summarySvg(sum, cache, maxW)
-        const top = <Svg key="savvy-summary" source={drawnSum.svg} alt={drawnSum.below ? summaryText(sum) : `${summaryText(sum)}  ·  ${cacheText(cache)}`} width={drawnSum.width} height={24} />
-        summaryRow = drawnSum.below ? (
-          <Box key="savvy-summary-box" flexDirection="column">
-            {top}
-            <Svg key="savvy-cache" source={drawnSum.below.svg} alt={cacheText(cache)} width={drawnSum.below.width} height={24} />
+        summaryRow = (
+          <Box key="savvy-summary-row" position="relative" flexDirection="row" alignItems="center" paddingX={1} overflow="hidden"
+            backgroundColor={ROXO_BG} borderStyle="round" borderColor={ROXO_BORDA}>
+            <Box key="savvy-arte" position="absolute" top={-1} right={0} bottom={-1}>
+              <Svg source={ARTE_ROXA} alt="" width={880} height={128} />
+            </Box>
+            {/* O filho absoluto vazio põe o conteúdo por cima da arte; sem ele o botão não recebe o clique. */}
+            <Box key="savvy-conteudo" position="relative" flexDirection="row" alignItems="center" gap={1} flexShrink={0}>
+              <Box position="absolute" top={0} left={0} />
+              <Svg key="savvy-summary" source={drawnSum.svg} alt={`${summaryText(sum)}  ·  ${cacheText(cache)}`} width={drawnSum.width} height={24} />
+              <Button key="savvy-compactar" label="Compactar" plain onPress={() => compactar($)} />
+            </Box>
           </Box>
-        ) : top
+        )
       } else {
         const dot = <Text dimColor>  ·  </Text>
         summaryRow = (

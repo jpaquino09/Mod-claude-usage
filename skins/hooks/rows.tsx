@@ -23,11 +23,11 @@ import type { Icons, Kind, Skin } from './skin'
 import { spinnerColor, spinnerIcon, toolIcon } from './icons'
 import type { SpinnerMode } from './icons'
 import { chartSvg } from './svg-chart'
-import { codeSvg } from './svg-code'
+import { tokenize } from './svg-code'
 import { diffSvg } from './svg-diff'
 import type { DiffInput } from './svg-diff'
 import { cardWidth, settled } from './svg-kit'
-import { tableSvg } from './svg-table'
+import { columnShares, kindOfCell, tableSvg } from './svg-table'
 import { terminalSvg } from './svg-terminal'
 import type { ShellOutput } from './svg-terminal'
 import { metersKey, usageLine, usageSvg } from './svg-usage'
@@ -461,9 +461,81 @@ function cardWithCopy(look: Look, Svg: SvgElement, built: { source: string; alt:
   )
 }
 
+// Fork local: o mesmo card, em texto de verdade. A imagem não deixava selecionar uma palavra. Acima deste
+// tamanho a tabela volta a ser imagem, para não pesar na conversa.
+const MAX_SELECTABLE_ROWS = 60
+
+function selectableCard(look: Look, table: Table, columns: number, key: string) {
+  const { Box, Button, Text } = look.ui
+  const { palette } = look.skin
+  const copy = look.copy
+  const shares = columnShares(table, cardWidth(columns), copy !== undefined)
+  const last = table.header.length - 1
+  const column = (i: number, children: unknown) => (
+    <Box width={0} flexGrow={shares[i] ?? 1} flexShrink={1} minWidth={0} flexDirection="column" alignItems={JUSTIFY[table.align[i] ?? 'left']} paddingRight={i === last ? 0 : 2}>
+      {children}
+    </Box>
+  )
+  const cellText = (cell: string) => {
+    const kind = kindOfCell(cell)
+    const diff = kind === 'diff' ? cell.trim().split(/\s+|(?=[−-])/).filter(Boolean) : []
+
+    if (kind === 'diff') {
+      return (
+        <Text color={palette.ok}>
+          {diff[0]} <Text color={palette.err}>{diff.slice(1).join('')}</Text>
+        </Text>
+      )
+    }
+
+    return (
+      <Text color={palette.fg} wrap="wrap">
+        {kind === 'colour' ? <Text color={cell.trim()}>● </Text> : ''}
+        {cellLine(look, wrapLinked(cell, Infinity)[0] ?? [])}
+      </Text>
+    )
+  }
+
+  return (
+    <Box key={`${key}-card`} flexDirection="column" width="100%" marginY={1} borderStyle="round" borderColor={palette.muted}>
+      <Box flexDirection="row" alignItems="center" paddingX={2} paddingY={0.75}>
+        {table.header.map((cell, i) => column(i, <Text color={palette.muted} bold wrap="wrap">{cellLine(look, wrapLinked(headerText(cell), Infinity)[0] ?? [])}</Text>))}
+        {copy === undefined ? '' : (
+          <Box width={COPY_CELLS} flexShrink={0} marginLeft={1} alignItems="flex-end">
+            <Button key={key} label={t('Copy')} plain dimColor onPress={() => copy(tableMarkdown(table))} />
+          </Box>
+        )}
+      </Box>
+      <Box marginX={2} height={0.07} backgroundColor={palette.user} />
+      {table.rows.map((cells, r) => (
+        <Box flexDirection="row" alignItems="center" paddingX={2} paddingY={0.5} {...(r % 2 === 1 ? { backgroundColor: palette.zebra } : {})}>
+          {table.header.map((_, i) => column(i, cellText(cells[i] ?? '')))}
+          {copy === undefined ? '' : <Box width={COPY_CELLS} flexShrink={0} marginLeft={1} />}
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+// O espaço do botão Copiar no fim de cada linha, para as colunas ficarem alinhadas com o cabeçalho.
+const COPY_CELLS = 8
+
+// O cabeçalho em maiúsculas, sem mexer no endereço de um link.
+const headerText = (cell: string): string => (/\]\(/.test(cell) ? cell : cell.toUpperCase())
+
 // Copy takes the markdown; `as text` under the card takes the table as drawn.
 function tableCard(look: Look, table: Table, Svg: SvgElement, columns: number, key: string) {
   const { Box } = look.ui
+
+  if (table.rows.length <= MAX_SELECTABLE_ROWS) {
+    return (
+      <Box flexDirection="column">
+        {selectableCard(look, table, columns, key)}
+        {copyRow(look, `${key}-art`, tableArt(table), t('Copy as text'))}
+      </Box>
+    )
+  }
+
   const card = tableSvg(table, look.skin.palette, cardWidth(columns), look.copy !== undefined)
 
   return (
@@ -641,7 +713,7 @@ function segmentRow(look: Look, segment: Segment, i: number, maxWidth: number, S
         {copyRow(look, `copy-${i}`, segment.code)}
       </Box>
     ) : (
-      codeCard(look, segment.lang, segment.code, Svg, maxWidth, `copy-${i}`, `fold-${i}`)
+      codeCard(look, segment.lang, segment.code, `copy-${i}`, `fold-${i}`)
     )
   }
 
@@ -928,19 +1000,62 @@ function card(look: Look, Svg: SvgElement, built: { source: string; alt: string;
 
 // Past FOLD_CODE lines the card is cut there, with `▾ N more` under it; opened, it runs to
 // the card's own 80-line cap.
-export function codeCard(look: Look, lang: string, code: string, Svg: SvgElement, columns: number, key = 'copy-code', foldKey = `${key}-fold`) {
-  const { Box } = look.ui
-  const count = code.split('\n').length
-  const shown = shownCount(look, foldKey, count, FOLD_CODE)
-  const card = cardWithCopy(look, Svg, codeSvg(code, lang, look.skin.palette, cardWidth(columns), look.copy !== undefined, shown === count ? undefined : shown), key, code)
+// Fork local: o card de código em texto de verdade, para dar para selecionar. Os números ficam numa coluna
+// própria, fora da seleção do código, e linha comprida rola para o lado em vez de ser cortada.
+const MAX_CODE_LINES = 200
 
-  return look.folds === undefined || count <= FOLD_CODE ? (
-    card
-  ) : (
+export function codeCard(look: Look, lang: string, code: string, key = 'copy-code', foldKey = `${key}-fold`) {
+  const { Box, Button, Text } = look.ui
+  const { palette } = look.skin
+  const copy = look.copy
+  const all = code.replace(/\t/g, '  ').split('\n')
+  const lines = all.slice(0, Math.min(MAX_CODE_LINES, shownCount(look, foldKey, all.length, FOLD_CODE)))
+  const hidden = all.length - lines.length
+  const canFold = look.folds !== undefined && all.length > FOLD_CODE
+  const color = { comment: palette.muted, string: palette.read, number: palette.warn, keyword: palette.user } as const
+  const card = (
+    <Box key={`${key}-card`} flexDirection="column" width="100%" marginY={1} borderStyle="round" borderColor={palette.muted}>
+      <Box flexDirection="row" alignItems="center" gap={2} paddingX={2} paddingY={0.4}>
+        <Box flexGrow={1}>
+          <Text color={palette.muted} bold>{(lang || 'code').toUpperCase()}</Text>
+        </Box>
+        <Text color={palette.muted}>{countOf(all.length, 'line')}</Text>
+        {copy === undefined ? '' : <Button key={key} label={t('Copy')} plain dimColor onPress={() => copy(code)} />}
+      </Box>
+      <Box height={0.05} backgroundColor={palette.muted} />
+      <Box mono flexDirection="row" paddingY={0.5}>
+        <Box flexDirection="column" alignItems="flex-end" flexShrink={0} paddingLeft={1} paddingRight={2}>
+          {lines.map((_, i) => (
+            <Text color={palette.muted} dimColor>{String(i + 1)}</Text>
+          ))}
+        </Box>
+        <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0} overflowX="scroll" paddingRight={1}>
+          {lines.map(line => (
+            <Text color={palette.fg}>
+              {line === ''
+                ? ' '
+                : tokenize(line, lang).map(token =>
+                    token.role === 'plain' ? token.text : (
+                      <Text color={color[token.role]} bold={token.role === 'keyword'} italic={token.role === 'comment'}>{token.text}</Text>
+                    ),
+                  )}
+            </Text>
+          ))}
+        </Box>
+      </Box>
+      {hidden > 0 && (!canFold || lines.length === MAX_CODE_LINES) ? (
+        <Box paddingX={2}><Text color={palette.muted}>{`+ ${countOf(hidden, 'line')}`}</Text></Box>
+      ) : ''}
+    </Box>
+  )
+
+  return canFold ? (
     <Box flexDirection="column">
       {card}
-      {foldButton(look, foldKey, count, FOLD_CODE)}
+      {foldButton(look, foldKey, all.length, FOLD_CODE)}
     </Box>
+  ) : (
+    card
   )
 }
 
@@ -948,7 +1063,7 @@ export function codeCard(look: Look, lang: string, code: string, Svg: SvgElement
 function chartCard(look: Look, chart: Chart, source: string, Svg: SvgElement, columns: number, key: string) {
   const built = chartSvg(chart, look.skin.palette, cardWidth(columns), look.copy !== undefined)
 
-  return built === null ? codeCard(look, 'mermaid', source, Svg, columns, key) : cardWithCopy(look, Svg, built, key, source)
+  return built === null ? codeCard(look, 'mermaid', source, key) : cardWithCopy(look, Svg, built, key, source)
 }
 
 export function diffCard(look: Look, Svg: SvgElement, input: DiffInput, shownPath: string, columns: number) {

@@ -273,7 +273,7 @@ test('on the desktop two table cards share a wide window and stack in a narrow o
 
   const wide = await $.ui.mount(reply(text, 'desktop', 200))
   expect(await sideBySide(wide)).toHaveLength(1)
-  expect(await wide.findAll({ type: 'Svg' })).toHaveLength(2)
+  expect(await wide.findAll({ type: 'Text', text: /^(left|right)$/i })).toHaveLength(2)
   await wide.unmount()
 
   const narrow = await $.ui.mount(reply(text, 'desktop', 120, 'm2'))
